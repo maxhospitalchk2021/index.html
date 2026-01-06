@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Employee Overtime & Leave Management</title>
 <style>
+/* ===== BASIC STYLES ===== */
 body {
   font-family: 'Segoe UI', sans-serif;
   background: #eef1f7;
@@ -20,6 +21,7 @@ header {
 }
 .container { padding: 20px; max-width:1200px; margin:auto; }
 
+/* ===== BUTTONS ===== */
 button {
   cursor: pointer;
   padding: 8px 16px;
@@ -30,8 +32,15 @@ button {
 }
 button:hover { transform: scale(1.05); }
 .add-btn { background: #28a745; color: white; }
+.action-btn { background: #17a2b8; color: white; }
+.edit-btn { background: #ffc107; color: #000; }
+.delete-btn { background: #dc3545; color: white; }
+.close-btn { background: #6c757d; color: white; }
 .export-btn { background: #20c997; color: white; }
+.print-btn { background: #007bff; color: white; }
+.reset-btn { background: #fd7e14; color: white; }
 
+/* ===== SEARCH BOX ===== */
 .search-box {
   display: flex;
   flex-wrap: wrap;
@@ -45,7 +54,11 @@ button:hover { transform: scale(1.05); }
   border: 1px solid #ccc;
   min-width: 200px;
 }
-.table-wrapper { overflow-x:auto; }
+
+/* ===== TABLE ===== */
+.table-wrapper {
+  overflow-x:auto;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -66,18 +79,65 @@ th {
 }
 tr:hover { background: #f1f5f9; }
 
+/* ===== POPUPS ===== */
 .popup {
-  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
-  background:rgba(0,0,0,0.5);justify-content:center;align-items:center;z-index:10;
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5);
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
 }
 .popup-content {
-  background:white;padding:25px 20px;border-radius:12px;width:400px;
-  max-width:90%;max-height:90vh;overflow-y:auto;box-shadow:0 5px 20px rgba(0,0,0,0.3);
+  background: white;
+  padding: 25px 20px;
+  border-radius: 12px;
+  width: 400px;
+  max-width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.3);
 }
-h3{text-align:center;color:#333;}
-label{font-weight:500;margin-top:10px;display:block;}
-input{width:100%;padding:8px;margin:5px 0 15px 0;border:1px solid #ccc;border-radius:6px;}
-@media(max-width:600px){th,td{font-size:0.9em;padding:6px;}.search-box{flex-direction:column;}}
+h3, h4 { text-align: center; margin-top: 0; color: #333; }
+label { font-weight: 500; margin-top: 10px; display: block; }
+input, textarea {
+  width: 100%;
+  padding: 8px;
+  margin: 5px 0 15px 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+textarea { resize: vertical; }
+
+/* ===== PROFILE BOX ===== */
+.profile-box {
+  background: #f9f9ff;
+  border-radius: 8px;
+  padding: 15px;
+  border: 1px solid #ddd;
+  margin-bottom: 10px;
+}
+
+/* ===== REPORT TABLES ===== */
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 15px;
+}
+.report-table th, .report-table td {
+  border: 1px solid #ccc;
+  padding: 8px;
+}
+.report-table th {
+  background: #007bff;
+  color: white;
+}
+@media(max-width:600px){
+  th, td{ font-size: 0.9em; padding:6px; }
+  .search-box{flex-direction:column;}
+}
 </style>
 </head>
 <body>
@@ -86,99 +146,284 @@ input{width:100%;padding:8px;margin:5px 0 15px 0;border:1px solid #ccc;border-ra
 
 <div class="container">
   <div class="search-box">
-    <input type="text" id="searchInput" placeholder="Search by Name or ID...">
+    <input type="text" id="searchInput" placeholder="Search by Staff Name or ID...">
     <button class="add-btn" onclick="openEmployeePopup()">+ Add Employee</button>
     <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
   </div>
 
   <div class="table-wrapper">
-    <table id="employeeTable">
-      <thead>
-        <tr>
-          <th>Staff ID</th>
-          <th>Name</th>
-          <th>Designation</th>
-          <th>Overtime Days</th>
-          <th>Leave Days</th>
-          <th>Remaining Leave</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+  <table id="employeeTable">
+    <thead>
+      <tr>
+        <th>Staff ID</th>
+        <th>Name</th>
+        <th>Designation</th>
+        <th>Overtime Days</th>
+        <th>Leave Days</th>
+        <th>Remaining Leave</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
   </div>
 </div>
 
 <!-- EMPLOYEE POPUP -->
 <div class="popup" id="employeePopup">
   <div class="popup-content">
-    <h3>Add Employee</h3>
-    <label>Staff ID</label><input id="empID" placeholder="Enter Staff ID">
-    <label>Name</label><input id="empName" placeholder="Enter Name">
-    <label>Designation</label><input id="empDesig" placeholder="Enter Designation">
-    <div style="text-align:center;">
+    <h3 id="empPopupTitle">Add New Employee</h3>
+    <label for="empID">Staff ID</label>
+    <input type="text" id="empID" placeholder="Enter Staff ID" required>
+    <label for="empName">Name</label>
+    <input type="text" id="empName" placeholder="Enter Full Name" required>
+    <label for="empDesig">Designation</label>
+    <input type="text" id="empDesig" placeholder="Enter Designation" required>
+    <div style="text-align:center;margin-top:10px;">
       <button class="add-btn" onclick="saveEmployee()">💾 Save</button>
-      <button class="add-btn" onclick="closeEmployeePopup()">❌ Close</button>
+      <button class="reset-btn" onclick="resetEmployeeForm()">♻ Reset</button>
+      <button class="close-btn" onclick="closeEmployeePopup()">❌ Close</button>
     </div>
   </div>
 </div>
 
+<!-- ACTION POPUP -->
+<div class="popup" id="actionPopup">
+  <div class="popup-content">
+    <h3>Action Menu</h3>
+    <div class="action-menu" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+      <button class="action-btn" onclick="viewProfile()">👤 View Profile</button>
+      <button class="add-btn" onclick="openOvertimePopup()">➕ Add Overtime</button>
+      <button class="edit-btn" onclick="openLeavePopup()">🏖 Add Leave</button>
+      <button class="edit-btn" onclick="openEditEmployeePopup()">✏ Edit Employee</button>
+      <button class="delete-btn" onclick="deleteEmployee()">🗑 Delete</button>
+    </div>
+    <div style="text-align:center;margin-top:10px;">
+      <button class="close-btn" onclick="closeActionPopup()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERTIME POPUP -->
+<div class="popup" id="overtimePopup">
+  <div class="popup-content">
+    <h3>Add Overtime</h3>
+    <label for="otDate">Date</label>
+    <input type="date" id="otDate" required>
+    <label for="otFor">Overtime For</label>
+    <textarea id="otFor" placeholder="Who did this overtime?" rows="2"></textarea>
+    <div style="text-align:center;margin-top:10px;">
+      <button class="add-btn" onclick="saveOvertime()">💾 Save</button>
+      <button class="reset-btn" onclick="resetOvertimeForm()">♻ Reset</button>
+      <button class="close-btn" onclick="closeOvertimePopup()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEAVE POPUP -->
+<div class="popup" id="leavePopup">
+  <div class="popup-content">
+    <h3>Add Leave</h3>
+    <label for="leaveDate">Date</label>
+    <input type="date" id="leaveDate" required>
+    <label for="leaveReason">Reason / For</label>
+    <textarea id="leaveReason" placeholder="Reason for leave..." rows="2"></textarea>
+    <div style="text-align:center;margin-top:10px;">
+      <button class="add-btn" onclick="saveLeave()">💾 Save</button>
+      <button class="reset-btn" onclick="resetLeaveForm()">♻ Reset</button>
+      <button class="close-btn" onclick="closeLeavePopup()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE POPUP -->
+<div class="popup" id="profilePopup">
+  <div class="popup-content" id="profileContent"></div>
+</div>
+
 <script>
-const SHEET_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_URL/exec"; // 👈 এখানে আপনার Apps Script URL দিন
-let employees = [];
+let employees = JSON.parse(localStorage.getItem('employees') || '[]');
+let currentIndex = -1;
+const YEARLY_LEAVE = 18;
+let editMode = false;
 
-async function loadFromSheet(){
-  const res = await fetch(SHEET_URL);
-  employees = await res.json();
-  renderTable();
-}
-
-function renderTable(){
-  const tbody = document.querySelector("#employeeTable tbody");
-  const search = document.getElementById("searchInput").value.toLowerCase();
-  tbody.innerHTML = '';
+/* ===== RENDER EMPLOYEE TABLE ===== */
+function renderEmployees(){
+  const tbody = document.querySelector('#employeeTable tbody');
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  tbody.innerHTML='';
   employees
-    .filter(e => e.name.toLowerCase().includes(search) || e.id.toLowerCase().includes(search))
-    .forEach(emp => {
-      tbody.innerHTML += `
-      <tr>
-        <td>${emp.id}</td>
-        <td>${emp.name}</td>
-        <td>${emp.desig}</td>
-        <td>${emp.overtimeDays}</td>
-        <td>${emp.leaveDays}</td>
-        <td>${emp.remainingLeave}</td>
-        <td>⚙</td>
-      </tr>`;
-    });
+  .filter(emp => emp.name.toLowerCase().includes(search) || emp.id.toLowerCase().includes(search))
+  .forEach((emp,i)=>{
+    const totalLeave = emp.leaves.length;
+    const remaining = YEARLY_LEAVE - totalLeave;
+    tbody.innerHTML += `
+    <tr>
+      <td>${emp.id}</td>
+      <td>${emp.name}</td>
+      <td>${emp.desig}</td>
+      <td>${emp.overtimes.length}</td>
+      <td>${emp.leaves.length}</td>
+      <td>${remaining >= 0 ? remaining : 0}</td>
+      <td><button class="action-btn" onclick="openActionPopup(${i})">⚙ Menu</button></td>
+    </tr>`;
+  });
 }
 
+/* ===== EMPLOYEE FORM ===== */
 function openEmployeePopup(){
+  editMode=false;
+  document.getElementById('empPopupTitle').innerText='Add New Employee';
+  resetEmployeeForm();
   document.getElementById('employeePopup').style.display='flex';
 }
-function closeEmployeePopup(){
-  document.getElementById('employeePopup').style.display='none';
+function openEditEmployeePopup(){
+  closeActionPopup(); editMode=true;
+  const emp=employees[currentIndex];
+  document.getElementById('empPopupTitle').innerText='Edit Employee';
+  document.getElementById('empID').value=emp.id;
+  document.getElementById('empName').value=emp.name;
+  document.getElementById('empDesig').value=emp.desig;
+  document.getElementById('employeePopup').style.display='flex';
 }
-
-async function saveEmployee(){
+function closeEmployeePopup(){document.getElementById('employeePopup').style.display='none';}
+function resetEmployeeForm(){
+  document.getElementById('empID').value='';
+  document.getElementById('empName').value='';
+  document.getElementById('empDesig').value='';
+}
+function saveEmployee(){
   const id=document.getElementById('empID').value.trim();
   const name=document.getElementById('empName').value.trim();
   const desig=document.getElementById('empDesig').value.trim();
   if(!id||!name||!desig)return alert('Please fill all fields!');
-  const emp={id,name,desig,overtimes:[],leaves:[]};
-  await fetch(SHEET_URL,{
-    method:'POST',
-    body:JSON.stringify(emp),
-    headers:{'Content-Type':'application/json'}
-  });
-  closeEmployeePopup();
-  loadFromSheet();
+  if(!editMode && employees.some(e=>e.id===id))return alert('Staff ID already exists!');
+  if(editMode){Object.assign(employees[currentIndex],{id,name,desig});}
+  else{employees.push({id,name,desig,overtimes:[],leaves:[]});}
+  saveData(); closeEmployeePopup();
 }
 
+/* ===== ACTION MENU ===== */
+function openActionPopup(i){currentIndex=i;document.getElementById('actionPopup').style.display='flex';}
+function closeActionPopup(){document.getElementById('actionPopup').style.display='none';}
+
+/* ===== OVERTIME ===== */
+function openOvertimePopup(){closeActionPopup();resetOvertimeForm();document.getElementById('overtimePopup').style.display='flex';}
+function closeOvertimePopup(){document.getElementById('overtimePopup').style.display='none';}
+function resetOvertimeForm(){document.getElementById('otDate').value=''; document.getElementById('otFor').value='';}
+function saveOvertime(){
+  const d=document.getElementById('otDate').value;
+  const who=document.getElementById('otFor').value.trim();
+  if(!d)return alert('Select date!');
+  if(!who)return alert('Write who did the overtime!');
+  if(employees[currentIndex].overtimes.some(o=>o.date===d && o.for===who))return alert("Duplicate date not allowed!");
+  employees[currentIndex].overtimes.push({date:d,for:who});
+  saveData(); closeOvertimePopup();
+}
+
+/* ===== LEAVE ===== */
+function openLeavePopup(){closeActionPopup();resetLeaveForm();document.getElementById('leavePopup').style.display='flex';}
+function closeLeavePopup(){document.getElementById('leavePopup').style.display='none';}
+function resetLeaveForm(){document.getElementById('leaveDate').value=''; document.getElementById('leaveReason').value='';}
+function saveLeave(){
+  const d=document.getElementById('leaveDate').value;
+  const reason=document.getElementById('leaveReason').value.trim();
+  if(!d)return alert('Select date!');
+  if(!reason)return alert('Write reason for leave!');
+  if(employees[currentIndex].leaves.some(l=>l.date===d && l.reason===reason))return alert("Duplicate leave date not allowed!");
+  employees[currentIndex].leaves.push({date:d,reason:reason});
+  saveData(); closeLeavePopup();
+}
+
+/* ===== PROFILE ===== */
+function viewProfile(){
+  closeActionPopup();
+  const emp=employees[currentIndex];
+  const totalOT=emp.overtimes.length;
+  const totalLeave=emp.leaves.length;
+  const remain=YEARLY_LEAVE-totalLeave;
+  let html=`<div class='profile-box'>
+    <h3>${emp.name} (${emp.desig})</h3>
+    <p><b>Staff ID:</b> ${emp.id}</p>
+    <p><b>Total Overtime Days:</b> ${totalOT}</p>
+    <p><b>Total Leave Days:</b> ${totalLeave}</p>
+    <p><b>Remaining Annual Leave:</b> ${remain>=0?remain:0}</p>
+    <label>Filter Month: <input type="month" id="monthFilter" onchange="filterByMonth()"></label>
+    <button class="print-btn" onclick="window.print()">🖨 Print</button>
+  </div>
+  <h4>Overtime Records</h4>
+  <table class="report-table" id="otTable"><tr><th>#</th><th>Date</th><th>For</th><th>Actions</th></tr>`;
+  emp.overtimes.forEach((o,i)=>{html+=`<tr><td>${i+1}</td><td>${o.date}</td><td>${o.for}</td><td>
+  <button class='edit-btn' onclick='editOvertime(${i})'>✏</button>
+  <button class='delete-btn' onclick='deleteOvertime(${i})'>🗑</button></td></tr>`;});
+  html+=`</table><h4>Leave Records</h4>
+  <table class="report-table" id="leaveTable"><tr><th>#</th><th>Date</th><th>Reason</th><th>Actions</th></tr>`;
+  emp.leaves.forEach((l,i)=>{html+=`<tr><td>${i+1}</td><td>${l.date}</td><td>${l.reason}</td><td>
+  <button class='edit-btn' onclick='editLeave(${i})'>✏</button>
+  <button class='delete-btn' onclick='deleteLeave(${i})'>🗑</button></td></tr>`;});
+  html+=`</table><div style='text-align:center;margin-top:10px;'><button class='close-btn' onclick='closeProfile()'>Close</button></div>`;
+  document.getElementById('profileContent').innerHTML=html;
+  document.getElementById('profilePopup').style.display='flex';
+}
+function closeProfile(){document.getElementById('profilePopup').style.display='none';}
+
+/* ===== EDIT / DELETE RECORDS ===== */
+function editOvertime(i){
+  const newDate=prompt('Edit Overtime Date:',employees[currentIndex].overtimes[i].date);
+  const newFor=prompt('Edit Who did Overtime:',employees[currentIndex].overtimes[i].for);
+  if(newDate && newFor){employees[currentIndex].overtimes[i]={date:newDate,for:newFor}; saveData();}
+}
+function deleteOvertime(i){if(confirm('Delete this overtime record?')){employees[currentIndex].overtimes.splice(i,1);saveData();}}
+function editLeave(i){
+  const newDate=prompt('Edit Leave Date:',employees[currentIndex].leaves[i].date);
+  const newReason=prompt('Edit Leave Reason:',employees[currentIndex].leaves[i].reason);
+  if(newDate && newReason){employees[currentIndex].leaves[i]={date:newDate,reason:newReason}; saveData();}
+}
+function deleteLeave(i){if(confirm('Delete this leave record?')){employees[currentIndex].leaves.splice(i,1);saveData();}}
+
+/* ===== FILTER ===== */
+function filterByMonth(){
+  const monthVal=document.getElementById('monthFilter').value;
+  if(!monthVal)return;
+  const month=parseInt(monthVal.split('-')[1])-1;
+  const year=parseInt(monthVal.split('-')[0]);
+  const otTable=document.getElementById('otTable');
+  const leaveTable=document.getElementById('leaveTable');
+  let otHTML=`<tr><th>#</th><th>Date</th><th>For</th><th>Actions</th></tr>`;
+  let leaveHTML=`<tr><th>#</th><th>Date</th><th>Reason</th><th>Actions</th></tr>`;
+  const emp=employees[currentIndex];
+  emp.overtimes.filter(o=>{let d=new Date(o.date);return d.getMonth()===month&&d.getFullYear()===year;})
+    .forEach((o,i)=>otHTML+=`<tr><td>${i+1}</td><td>${o.date}</td><td>${o.for}</td><td>
+    <button class='edit-btn' onclick='editOvertime(${i})'>✏</button>
+    <button class='delete-btn' onclick='deleteOvertime(${i})'>🗑</button></td></tr>`);
+  emp.leaves.filter(l=>{let d=new Date(l.date);return d.getMonth()===month&&d.getFullYear()===year;})
+    .forEach((l,i)=>leaveHTML+=`<tr><td>${i+1}</td><td>${l.date}</td><td>${l.reason}</td><td>
+    <button class='edit-btn' onclick='editLeave(${i})'>✏</button>
+    <button class='delete-btn' onclick='deleteLeave(${i})'>🗑</button></td></tr>`);
+  otTable.innerHTML=otHTML; leaveTable.innerHTML=leaveHTML;
+}
+
+/* ===== SAVE / DELETE ===== */
+function saveData(){
+  localStorage.setItem('employees',JSON.stringify(employees));
+  renderEmployees();
+  if(document.getElementById('profilePopup').style.display==='flex')viewProfile();
+}
+function deleteEmployee(){
+  closeActionPopup();
+  if(confirm('Delete employee?')){
+    employees.splice(currentIndex,1);
+    saveData();
+  }
+}
+
+/* ===== CSV EXPORT ===== */
 function exportCSV(){
   let csv='Staff ID,Name,Designation,Overtime Days,Leave Days,Remaining Leave\n';
-  employees.forEach(e=>{
-    csv+=`${e.id},${e.name},${e.desig},${e.overtimeDays},${e.leaveDays},${e.remainingLeave}\n`;
+  employees.forEach(emp=>{
+    const totalLeave=emp.leaves.length;
+    const remaining=YEARLY_LEAVE-totalLeave;
+    csv+=`${emp.id},${emp.name},${emp.desig},${emp.overtimes.length},${totalLeave},${remaining>=0?remaining:0}\n`;
   });
   const blob=new Blob([csv],{type:'text/csv'});
   const a=document.createElement('a');
@@ -187,8 +432,11 @@ function exportCSV(){
   a.click();
 }
 
-document.getElementById('searchInput').addEventListener('input',renderTable);
-loadFromSheet();
+/* ===== SEARCH ===== */
+document.getElementById('searchInput').addEventListener('input',renderEmployees);
+
+/* ===== INIT ===== */
+renderEmployees();
 </script>
 
 </body>
