@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Overtime & Leave Management</title>
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #eef1f7;
+  margin: 0;
+}
+header {
+  background: linear-gradient(135deg, #007bff, #6610f2);
+  color: white;
+  text-align: center;
+  padding: 18px 15px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  font-size: 1.3em;
+}
+.container { padding: 20px; max-width:1200px; margin:auto; }
+
+button {
+  cursor: pointer;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  transition: 0.3s;
+  font-weight: 500;
+}
+button:hover { transform: scale(1.05); }
+.add-btn { background: #28a745; color: white; }
+.export-btn { background: #20c997; color: white; }
+
+.search-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.search-box input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  min-width: 200px;
+}
+.table-wrapper { overflow-x:auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+th, td {
+  border: 1px solid #ddd;
+  padding: 10px;
+  text-align: center;
+}
+th {
+  background: linear-gradient(135deg, #007bff, #6610f2);
+  color: white;
+}
+tr:hover { background: #f1f5f9; }
+
+.popup {
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.5);justify-content:center;align-items:center;z-index:10;
+}
+.popup-content {
+  background:white;padding:25px 20px;border-radius:12px;width:400px;
+  max-width:90%;max-height:90vh;overflow-y:auto;box-shadow:0 5px 20px rgba(0,0,0,0.3);
+}
+h3{text-align:center;color:#333;}
+label{font-weight:500;margin-top:10px;display:block;}
+input{width:100%;padding:8px;margin:5px 0 15px 0;border:1px solid #ccc;border-radius:6px;}
+@media(max-width:600px){th,td{font-size:0.9em;padding:6px;}.search-box{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<header>Employee Overtime & Leave Management</header>
+
+<div class="container">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search by Name or ID...">
+    <button class="add-btn" onclick="openEmployeePopup()">+ Add Employee</button>
+    <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="employeeTable">
+      <thead>
+        <tr>
+          <th>Staff ID</th>
+          <th>Name</th>
+          <th>Designation</th>
+          <th>Overtime Days</th>
+          <th>Leave Days</th>
+          <th>Remaining Leave</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- EMPLOYEE POPUP -->
+<div class="popup" id="employeePopup">
+  <div class="popup-content">
+    <h3>Add Employee</h3>
+    <label>Staff ID</label><input id="empID" placeholder="Enter Staff ID">
+    <label>Name</label><input id="empName" placeholder="Enter Name">
+    <label>Designation</label><input id="empDesig" placeholder="Enter Designation">
+    <div style="text-align:center;">
+      <button class="add-btn" onclick="saveEmployee()">💾 Save</button>
+      <button class="add-btn" onclick="closeEmployeePopup()">❌ Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_URL/exec"; // 👈 এখানে আপনার Apps Script URL দিন
+let employees = [];
+
+async function loadFromSheet(){
+  const res = await fetch(SHEET_URL);
+  employees = await res.json();
+  renderTable();
+}
+
+function renderTable(){
+  const tbody = document.querySelector("#employeeTable tbody");
+  const search = document.getElementById("searchInput").value.toLowerCase();
+  tbody.innerHTML = '';
+  employees
+    .filter(e => e.name.toLowerCase().includes(search) || e.id.toLowerCase().includes(search))
+    .forEach(emp => {
+      tbody.innerHTML += `
+      <tr>
+        <td>${emp.id}</td>
+        <td>${emp.name}</td>
+        <td>${emp.desig}</td>
+        <td>${emp.overtimeDays}</td>
+        <td>${emp.leaveDays}</td>
+        <td>${emp.remainingLeave}</td>
+        <td>⚙</td>
+      </tr>`;
+    });
+}
+
+function openEmployeePopup(){
+  document.getElementById('employeePopup').style.display='flex';
+}
+function closeEmployeePopup(){
+  document.getElementById('employeePopup').style.display='none';
+}
+
+async function saveEmployee(){
+  const id=document.getElementById('empID').value.trim();
+  const name=document.getElementById('empName').value.trim();
+  const desig=document.getElementById('empDesig').value.trim();
+  if(!id||!name||!desig)return alert('Please fill all fields!');
+  const emp={id,name,desig,overtimes:[],leaves:[]};
+  await fetch(SHEET_URL,{
+    method:'POST',
+    body:JSON.stringify(emp),
+    headers:{'Content-Type':'application/json'}
+  });
+  closeEmployeePopup();
+  loadFromSheet();
+}
+
+function exportCSV(){
+  let csv='Staff ID,Name,Designation,Overtime Days,Leave Days,Remaining Leave\n';
+  employees.forEach(e=>{
+    csv+=`${e.id},${e.name},${e.desig},${e.overtimeDays},${e.leaveDays},${e.remainingLeave}\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='employees.csv';
+  a.click();
+}
+
+document.getElementById('searchInput').addEventListener('input',renderTable);
+loadFromSheet();
+</script>
+
+</body>
+</html>
